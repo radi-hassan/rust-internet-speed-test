@@ -1,0 +1,11 @@
+{
+  "name": "Rust Internet Speed Test",
+  "short_name": "Speed Test",
+  "description": "فحص سرعة الإنترنت واستقرار الاتصال بمحرك Rust و WebAssembly",
+  "start_url": "../index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "ar",
+  "dir": "rtl"
+}

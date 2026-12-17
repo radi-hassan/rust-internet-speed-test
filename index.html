@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="Rust Internet Speed Test — تطبيق مستقل لفحص سرعة الإنترنت واستقرار الاتصال بتقنية Rust و WebAssembly." />
+  <title>Rust Internet Speed Test — فحص سرعة الإنترنت</title>
+  <link rel="manifest" href="./web/manifest.json" />
+  <link rel="stylesheet" href="./web/styles.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <div class="brand-pill">Rust + WebAssembly</div>
+      <h1>فحص سرعة الإنترنت</h1>
+      <p class="subtitle">تطبيق مستقل لقياس سرعة التنزيل والرفع وزمن الاستجابة واستقرار الاتصال عبر خوادم حقيقية</p>
+      <div class="badges">
+        <span id="engineBadge" class="badge rust">محرك Rust: جاري التحميل...</span>
+        <span id="connBadge" class="badge ok">حالة الاتصال: جاري التحقق...</span>
+      </div>
+    </header>
+
+    <section class="controls-card" aria-label="إعدادات الفحص">
+      <div class="mode-row">
+        <span class="mode-title">وضع الفحص (استهلاك البيانات):</span>
+        <div class="mode-toggle" role="group" aria-label="اختيار وضع الفحص">
+          <button id="modeEcoBtn" class="mode-btn active" type="button" data-mode="eco">
+            توفير البيانات (~3 MB)
+          </button>
+          <button id="modeStandardBtn" class="mode-btn" type="button" data-mode="standard">
+            فحص دقيق (~12 MB)
+          </button>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-top">
+          <span id="stageText">جاهز لبدء الفحص</span>
+          <strong id="progressPct">0%</strong>
+        </div>
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="startBtn" class="btn-primary" type="button">بدء الفحص</button>
+        <button id="retestBtn" class="btn-secondary" type="button" disabled>إعادة الفحص</button>
+      </div>
+
+      <div id="summaryBox" class="summary-box" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="metrics-grid" aria-label="نتائج الفحص">
+      <article id="cardDownload" class="metric-card">
+        <div class="metric-label">سرعة التنزيل (Download)</div>
+        <div class="metric-main">
+          <span id="downloadVal" class="metric-value">--</span>
+          <span class="metric-unit">Mbps</span>
+        </div>
+        <div id="downloadSub" class="metric-sub">بانتظار الفحص</div>
+      </article>
+
+      <article id="cardUpload" class="metric-card">
+        <div class="metric-label">سرعة الرفع (Upload)</div>
+        <div class="metric-main">
+          <span id="uploadVal" class="metric-value">--</span>
+          <span class="metric-unit">Mbps</span>
+        </div>
+        <div id="uploadSub" class="metric-sub">بانتظار الفحص</div>
+      </article>
+
+      <article id="cardPing" class="metric-card">
+        <div class="metric-label">زمن الاستجابة (Ping)</div>
+        <div class="metric-main">
+          <span id="pingVal" class="metric-value">--</span>
+          <span class="metric-unit">ms</span>
+        </div>
+        <div id="pingSub" class="metric-sub">أدنى / أقصى</div>
+      </article>
+
+      <article id="cardJitter" class="metric-card">
+        <div class="metric-label">التذبذب (Jitter)</div>
+        <div class="metric-main">
+          <span id="jitterVal" class="metric-value">--</span>
+          <span class="metric-unit">ms</span>
+        </div>
+        <div id="jitterSub" class="metric-sub">فقدان الحزم: --%</div>
+      </article>
+
+      <article id="cardStability" class="metric-card">
+        <div class="metric-label">استقرار الاتصال</div>
+        <div class="metric-main">
+          <span id="stabilityVal" class="metric-value">--</span>
+          <span class="metric-unit">%</span>
+        </div>
+        <div id="stabilitySub" class="metric-sub">تحليل Rust WASM</div>
+      </article>
+
+      <article id="cardData" class="metric-card">
+        <div class="metric-label">البيانات المستهلكة</div>
+        <div class="metric-main">
+          <span id="dataVal" class="metric-value">0.0</span>
+          <span class="metric-unit">MB</span>
+        </div>
+        <div id="dataSub" class="metric-sub">موفّر للإنترنت</div>
+      </article>
+    </section>
+
+    <section class="history-card" aria-label="سجل الاختبارات">
+      <div class="history-header">
+        <div>
+          <h2>سجل الاختبارات</h2>
+          <p class="history-note">يُحفظ محليًا على جهازك (آخر 20 فحصًا)</p>
+        </div>
+        <button id="clearHistoryBtn" class="btn-ghost" type="button">مسح السجل</button>
+      </div>
+
+      <div id="historyEmpty" class="history-empty">لا توجد اختبارات محفوظة بعد. اضغط «بدء الفحص» لتسجيل أول نتيجة.</div>
+
+      <div id="historyTableWrap" class="table-wrap hidden">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>التاريخ والوقت</th>
+              <th>التنزيل</th>
+              <th>الرفع</th>
+              <th>Ping</th>
+              <th>Jitter</th>
+              <th>الفقد</th>
+              <th>الاستقرار</th>
+              <th>البيانات</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <strong>Rust Internet Speed Test</strong> — مشروع مستقل يعمل على الكمبيوتر وهواتف Android بمحرك Rust WebAssembly وخوادم Cloudflare الفعلية.
+    </footer>
+  </main>
+
+  <script type="module" src="./web/app.js"></script>
+</body>
+</html>

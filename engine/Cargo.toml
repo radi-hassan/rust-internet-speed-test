@@ -1,0 +1,15 @@
+[package]
+name = "rust_speed_engine"
+version = "1.0.0"
+edition = "2021"
+description = "Standalone Rust WebAssembly analytics engine for Rust Internet Speed Test"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
